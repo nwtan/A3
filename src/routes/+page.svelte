@@ -7,13 +7,34 @@
   let replierInput = null; // { frameSet, contextCount, agent, reasons }
   let isLoading = false;
   let errorMsg = '';
+  let apiKey = '';
+  let apiKeyProvided = false;
   
 
   onMount(() => {});
 
+  function setApiKey() {
+    apiKeyProvided = apiKey.trim().length > 0;
+    if (apiKeyProvided) {
+      errorMsg = '';
+    }
+  }
+
   async function send() {
     const content = input.trim();
     if (!content) return;
+    
+    // If no API key provided, show demo message
+    if (!apiKeyProvided) {
+      messages = [...messages, { role: 'user', content }];
+      messages = [...messages, { 
+        role: 'assistant', 
+        content: '🤖 Demo Mode: To see AI responses, please enter your Gemini API key above. You can get one free at https://aistudio.google.com/' 
+      }];
+      input = '';
+      return;
+    }
+
     messages = [...messages, { role: 'user', content }];
     input = '';
     isLoading = true;
@@ -21,7 +42,7 @@
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ history: messages })
+      body: JSON.stringify({ history: messages, apiKey: apiKey.trim() })
     });
     const data = await res.json();
     if (!res.ok || data?.error) {
@@ -111,6 +132,64 @@
     margin: 0.5rem 0 0.75rem 0;
   }
 
+  .api-key-section {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 2px solid #0ea5e9;
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+  }
+
+  .api-key-section h3 {
+    margin: 0 0 0.5rem 0;
+    color: #0369a1;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .api-key-section p {
+    margin: 0 0 0.75rem 0;
+    color: #0369a1;
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+
+  .api-key-input {
+    background: white;
+    border: 2px solid #bae6fd;
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+  }
+
+  .api-key-input:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+  }
+
+  .api-status {
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+  }
+
+  .api-status.enabled {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+
+  .api-status.demo {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+
   .typing { display: inline-flex; gap: 6px; align-items: center; }
   .dot { width: 7px; height: 7px; background: #a3aab8; border-radius: 50%; animation: blink 1.4s infinite both; }
   .dot:nth-child(2) { animation-delay: .2s; }
@@ -127,6 +206,30 @@
 <div class="container">
   <h1>A3: Multi-agent Interaction </h1>
   <div class="subtle">Conversational demo</div>
+  
+  <!-- API Key Section -->
+  <div class="api-key-section">
+    <h3>🔑 Gemini API Key (Optional)</h3>
+    <p>Enter your Gemini API key to unlock AI responses. Get a free key at <a href="https://aistudio.google.com/" target="_blank" style="color: #0369a1; text-decoration: underline;">aistudio.google.com</a></p>
+    
+    <div class="row">
+      <input type="password"
+        class="api-key-input"
+        placeholder="Paste your Gemini API key here..."
+        bind:value={apiKey}
+        on:input={setApiKey}
+        style="flex: 1; margin-right: 0.5rem;"
+      />
+      <button class="secondary" on:click={setApiKey}>Set Key</button>
+    </div>
+    
+    {#if apiKeyProvided}
+      <div class="api-status enabled">✅ API Key active - AI responses enabled!</div>
+    {:else}
+      <div class="api-status demo">⚠️ Demo mode - add API key for AI responses</div>
+    {/if}
+  </div>
+
   <div class="toolbar" style="margin: 0.5rem 0 0.75rem 0;">
     <button class="secondary" on:click={() => (debugOpen = !debugOpen)}>{debugOpen ? 'Hide' : 'Show'} Debug</button>
   </div>
@@ -156,7 +259,8 @@
     {/if}
   </div>
 
-  <div class="row" style="margin-top: 0.75rem;">
+  <!-- Message Input -->
+  <div class="row">
     <input type="text"
       placeholder="Type a message..."
       bind:value={input}

@@ -5,9 +5,9 @@ export function hasGemini(overrideKey) {
     return Boolean(overrideKey || env.GEMINI_API_KEY);
 }
 
-export async function geminiGenerate({ contents, systemPrompt = '', config ={} }) {
-    const key =  env.GEMINI_API_KEY;
-    if (!key) throw new Error('GEMINI_API_KEY not set');
+export async function geminiGenerate({ contents, systemPrompt = '', config ={}, apiKey = null }) {
+    const key = apiKey || env.GEMINI_API_KEY;
+    if (!key) throw new Error('GEMINI_API_KEY not provided');
 
     const ai = new GoogleGenAI({ apiKey: key });
     if (systemPrompt) {
